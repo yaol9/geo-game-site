@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Terra Incognita — name the city from its map</title>
+  <meta name="description" content="A geography game: name the world city from a label-free map of its rivers, coasts and terrain.">
+  <meta name="theme-color" content="#2b1d12">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23e9d6ab'/%3E%3Cpath d='M10 48 L24 22 L32 34 L40 18 L54 48 Z' fill='%23f2e4c3' stroke='%233a2817' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='46' cy='14' r='5' fill='%238c2a14'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <button class="icon-btn" id="btn-help" aria-label="How to play" title="How to play">?</button>
+    <div class="brand">
+      <h1>Terra Incognita</h1>
+      <p>Name the city from its map</p>
+    </div>
+    <button class="icon-btn" id="btn-stats" aria-label="Statistics" title="Statistics">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <nav class="difficulty" role="radiogroup" aria-label="Difficulty">
+    <button role="radio" data-diff="easy"><span>Easy</span><small>Top 100</small></button>
+    <button role="radio" data-diff="medium"><span>Medium</span><small>Top 250</small></button>
+    <button role="radio" data-diff="hard"><span>Hard</span><small>Top 500</small></button>
+  </nav>
+
+  <main class="layout">
+    <section class="map-col">
+      <div class="map-frame">
+        <canvas id="map" aria-label="Old-style map of the mystery city"></canvas>
+        <div class="map-loading" id="map-loading">Loading the map…</div>
+        <div class="view-toggle" id="view-toggle" hidden>
+          <button data-view="near" class="active">Close</button>
+          <button data-view="wide">Wide</button>
+        </div>
+      </div>
+      <p class="map-note" id="map-note">The red pin marks the city centre. 80 km across.</p>
+    </section>
+
+    <section class="play-col">
+      <form id="guess-form" autocomplete="off">
+        <div class="combo">
+          <input id="guess-input" type="text" inputmode="search" enterkeyhint="go" spellcheck="false"
+                 autocapitalize="off" autocorrect="off" placeholder="Type a city…" aria-label="City name"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+          <ul id="suggestions" role="listbox" hidden></ul>
+        </div>
+        <button type="submit" class="btn primary" id="guess-btn">Guess</button>
+      </form>
+      <p class="message" id="message" role="status" aria-live="polite"></p>
+
+      <ol class="guesses" id="guesses"></ol>
+
+      <h2 class="section-title">Clues <small id="clue-count"></small></h2>
+      <div class="hints" id="hints"></div>
+
+      <div class="actions">
+        <button class="btn ghost" id="btn-giveup">Reveal answer</button>
+        <button class="btn primary" id="btn-next" hidden>Next map →</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (via Overture Maps),
+    <a href="https://www.hydrosheds.org" target="_blank" rel="noopener">HydroSHEDS</a>, Natural Earth, Mapzen terrain tiles,
+    <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0).
+  </footer>
+
+  <dialog id="dlg-result" class="dialog">
+    <form method="dialog" class="dialog-body">
+      <button class="close" aria-label="Close">×</button>
+      <p class="result-kicker" id="result-kicker"></p>
+      <h2 class="result-name" id="result-name"></h2>
+      <p class="result-country" id="result-country"></p>
+      <ul class="facts" id="result-facts"></ul>
+      <p class="result-links"><a id="result-osm" target="_blank" rel="noopener">See it on OpenStreetMap ↗</a></p>
+      <div class="stats" id="result-stats"></div>
+      <button class="btn primary wide" id="result-next" value="next" autofocus>Next map →</button>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-stats" class="dialog">
+    <form method="dialog" class="dialog-body">
+      <button class="close" aria-label="Close">×</button>
+      <h2>Your chronicle</h2>
+      <div class="stats" id="stats-body"></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-help" class="dialog">
+    <form method="dialog" class="dialog-body help">
+      <button class="close" aria-label="Close">×</button>
+      <h2>How to play</h2>
+      <p>The map shows a city's surroundings: coasts, rivers, lakes and terrain. There are no names, roads or buildings. The <b class="red">red pin</b> marks the city centre.</p>
+      <p>Name the city in <b>5 guesses</b>. Start typing and pick from the list.</p>
+      <p>Each wrong guess shows <b>how far</b> it is from the answer and <b>which way</b> to go. It also unlocks a clue:</p>
+      <ol>
+        <li>The <b>continent</b></li>
+        <li>A <b>wider map</b> (320 km across instead of 80 km)</li>
+        <li><b>Population</b> and the city's <b>elevation</b></li>
+        <li>Its <b>whereabouts</b> on a world map, and the country's first letter</li>
+      </ol>
+      <p><b>Easy</b> uses the world's 100 best-known cities, <b>Medium</b> the top 250 and <b>Hard</b> the top 500. The ranking blends population, economy, tourism and fame.</p>
+      <button class="btn primary wide" value="ok" autofocus>Start playing</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
